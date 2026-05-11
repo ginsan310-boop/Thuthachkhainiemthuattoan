@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thử Thách Nhà Lập Trình Nhí Pro - Tin học 6</title>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Playfair+Display:wght@700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            #certificate { 
+                box-shadow: none !important; 
+                border-width: 12px !important;
+                margin: 0 auto !important;
+                transform: scale(0.95);
+            }
+        }
+        .step-item { transition: all 0.2s ease; }
+        .step-item:active { cursor: grabbing; }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- CÁC BIỂU TƯỢNG SVG (Thay cho Lucide-React để đảm bảo chạy offline/static tốt hơn) ---
+        const Icons = {
+            Brain: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .52 8.105 3.001 3.001 0 0 0 5.947-.132 3 3 0 0 0 5.947.132 3.001 3.001 0 0 0 .52-8.105 4 4 0 0 0-2.526-5.77A3 3 0 1 0 12 5Z"/><path d="M9 13a4.5 4.5 0 0 0 3-4"/><path d="M15 13a4.5 4.5 0 0 1-3-4"/><path d="M12 13V8"/></svg>,
+            Trophy: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>,
+            Timer: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+            Check: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+            Alert: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
+            Printer: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>,
+            Play: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        };
+
+        const ALL_LEVELS = [
+            { id: 1, title: "Pha Sữa Bột", category: "Đời sống", color: "bg-blue-500", description: "Sắp xếp các bước để pha một ly sữa ấm đúng cách.", correctOrder: ["Rửa tay sạch sẽ và tiệt trùng bình sữa", "Rót nước ấm khoảng 40-50 độ vào bình", "Dùng thìa đong lượng sữa bột theo hướng dẫn", "Cho sữa bột vào bình nước", "Lắc nhẹ hoặc khuấy đều cho sữa tan hết"] },
+            { id: 2, title: "Luộc Rau Muống", category: "Nấu ăn", color: "bg-green-500", description: "Các bước để có một đĩa rau muống xanh giòn.", correctOrder: ["Nhặt rau và rửa sạch với nước", "Đun sôi nước với một chút muối", "Cho rau vào nồi khi nước đang sôi to", "Đợi rau chín rồi vớt ra rổ để ráo nước", "Bày rau ra đĩa và thưởng thức"] },
+            { id: 3, title: "Thay Pin Điều Khiển", category: "Kỹ năng", color: "bg-orange-500", description: "Khi điều khiển TV hết pin, em cần làm gì?", correctOrder: ["Mở nắp khay chứa pin phía sau điều khiển", "Tháo các viên pin cũ đã hết điện ra", "Lắp pin mới vào đúng chiều âm (-) dương (+)", "Đóng nắp khay chứa pin lại", "Nhấn nút thử để kiểm tra điều khiển"] },
+            { id: 4, title: "Gấp Máy Bay Giấy", category: "Khéo tay", color: "bg-indigo-500", description: "Tạo ra một chiếc máy bay có thể bay xa.", correctOrder: ["Gấp đôi tờ giấy theo chiều dọc để lấy nếp", "Gấp hai góc phía trên vào đường giữa", "Gấp đỉnh nhọn xuống phía dưới", "Gấp hai cạnh bên vào giữa lần nữa", "Bẻ ngược hai cánh ra ngoài và vuốt phẳng"] },
+            { id: 5, title: "Chuẩn Bị Cặp Sách", category: "Thói quen", color: "bg-rose-500", description: "Sắp xếp đồ dùng trước khi đến trường vào sáng mai.", correctOrder: ["Xem thời khóa biểu của ngày mai", "Lấy sách vở tương ứng với các môn học", "Kiểm tra hộp bút xem đã đủ đồ dùng chưa", "Sắp xếp gọn gàng mọi thứ vào trong cặp", "Đóng khóa cặp và để vào vị trí quy định"] },
+            { id: 6, title: "Rửa Bát Đĩa", category: "Việc nhà", color: "bg-cyan-500", description: "Giúp bố mẹ dọn dẹp sau bữa ăn.", correctOrder: ["Gạt bỏ thức ăn thừa vào thùng rác", "Tráng sơ bát đĩa qua nước sạch", "Dùng miếng mút và nước rửa chén để cọ sạch", "Tráng lại bằng nước sạch cho hết bọt xà phòng", "Xếp bát đĩa lên giá cho khô ráo"] },
+            { id: 7, title: "Pha Nước Chanh Đá", category: "Giải khát", color: "bg-yellow-500", description: "Tự làm một ly nước giải nhiệt mùa hè.", correctOrder: ["Vắt lấy nước cốt chanh vào ly", "Thêm đường và một ít nước lọc", "Khuấy đều cho đến khi đường tan hết", "Thêm đá viên vào ly", "Trang trí bằng một lát chanh tươi"] },
+            { id: 8, title: "Trồng Cây Trong Chậu", category: "Thiên nhiên", color: "bg-emerald-600", description: "Các bước để bắt đầu trồng một mầm cây xanh.", correctOrder: ["Cho một lớp đất vào đáy chậu", "Đặt cây con vào giữa chậu giữ thẳng đứng", "Thêm đất xung quanh và nén nhẹ", "Tưới một ít nước để giữ ẩm cho đất", "Đặt chậu cây ở nơi có ánh sáng phù hợp"] }
+        ];
+
+        const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+
+        function App() {
+            const [gameState, setGameState] = useState('welcome');
+            const [playerName, setPlayerName] = useState('');
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [steps, setSteps] = useState([]);
+            const [draggedIdx, setDraggedIdx] = useState(null);
+            const [score, setScore] = useState(0);
+            const [streak, setStreak] = useState(0);
+            const [timeLeft, setTimeLeft] = useState(60);
+            const [feedback, setFeedback] = useState(null);
+            const timerRef = useRef(null);
+
+            const level = ALL_LEVELS[currentIdx];
+
+            const initLevel = (idx) => {
+                setSteps(shuffle(ALL_LEVELS[idx].correctOrder));
+                setFeedback(null);
+                setTimeLeft(60);
+                setGameState('playing');
+            };
+
+            const startNext = () => {
+                if (currentIdx < ALL_LEVELS.length - 1) {
+                    const next = currentIdx + 1;
+                    setCurrentIdx(next);
+                    initLevel(next);
+                } else {
+                    setGameState('finish');
+                }
+            };
+
+            const checkResult = () => {
+                const isCorrect = JSON.stringify(steps) === JSON.stringify(level.correctOrder);
+                if (isCorrect) {
+                    const pts = 100 + Math.floor(timeLeft / 2) + (streak * 20);
+                    setScore(s => s + pts);
+                    setStreak(st => st + 1);
+                    setFeedback({ type: 'success', text: `Chính xác! +${pts} điểm` });
+                    setTimeout(startNext, 1500);
+                } else {
+                    setStreak(0);
+                    setFeedback({ type: 'error', text: 'Chưa đúng rồi, hãy thử lại!' });
+                    setTimeout(() => setFeedback(null), 2000);
+                }
+            };
+
+            useEffect(() => {
+                if (gameState === 'playing' && timeLeft > 0) {
+                    timerRef.current = setInterval(() => setTimeLeft(t => t - 1), 1000);
+                } else if (timeLeft === 0 && gameState === 'playing') {
+                    setFeedback({ type: 'error', text: 'Hết giờ rồi!' });
+                    setTimeout(startNext, 1000);
+                }
+                return () => clearInterval(timerRef.current);
+            }, [gameState, timeLeft]);
+
+            const onDragStart = (e, i) => { setDraggedIdx(i); e.dataTransfer.effectAllowed = 'move'; };
+            const onDragOver = (e, i) => {
+                e.preventDefault();
+                if (draggedIdx === null || draggedIdx === i) return;
+                const newSteps = [...steps];
+                const item = newSteps[draggedIdx];
+                newSteps.splice(draggedIdx, 1);
+                newSteps.splice(i, 0, item);
+                setDraggedIdx(i);
+                setSteps(newSteps);
+            };
+
+            if (gameState === 'welcome') {
+                return (
+                    <div className="min-h-screen bg-indigo-700 flex items-center justify-center p-6">
+                        <div className="bg-white/10 backdrop-blur-md p-10 rounded-[3rem] border border-white/20 shadow-2xl text-center w-full max-w-md">
+                            <div className="w-24 h-24 bg-white rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl text-indigo-600">
+                                <Icons.Brain />
+                            </div>
+                            <h1 className="text-4xl font-black text-white mb-2 italic">LẬP TRÌNH NHÍ PRO</h1>
+                            <p className="text-indigo-100 mb-8 opacity-80 uppercase tracking-widest text-xs font-bold">Thuật toán trong đời sống</p>
+                            <div className="space-y-4">
+                                <input 
+                                    type="text" 
+                                    value={playerName} 
+                                    onChange={e => setPlayerName(e.target.value)} 
+                                    placeholder="Nhập tên của em..." 
+                                    className="w-full bg-white/20 border-2 border-white/10 rounded-2xl py-4 px-6 text-white placeholder:text-indigo-300 focus:outline-none focus:border-white/50 text-lg font-bold"
+                                />
+                                <button 
+                                    onClick={() => playerName.trim() && initLevel(0)}
+                                    className="w-full bg-white text-indigo-700 font-black py-5 rounded-2xl text-xl shadow-xl hover:bg-indigo-50 transition-all flex items-center justify-center gap-2"
+                                >
+                                    <Icons.Play /> BẮT ĐẦU
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'finish') {
+                const getStatus = (s) => {
+                    if (s >= 1200) return { title: "THIÊN TÀI THUẬT TOÁN", msg: "Tư duy xuất sắc! Em là một nhà lập trình tương lai tài năng.", badge: "Master" };
+                    if (s >= 800) return { title: "CHUYÊN GIA LOGIC", msg: "Rất ấn tượng! Em sắp xếp các bước cực kỳ khoa học.", badge: "Expert" };
+                    return { title: "CHIẾN BINH CỐ GẮNG", msg: "Làm tốt lắm! Hãy tiếp tục luyện tập để giỏi hơn nữa nhé.", badge: "Rookie" };
+                };
+                const status = getStatus(score);
+                return (
+                    <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-6">
+                        <div id="certificate" className="bg-white p-12 rounded-sm border-[20px] border-double border-indigo-700 max-w-4xl w-full text-center relative shadow-2xl bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:20px_20px]">
+                            <h1 className="text-5xl font-serif font-black text-indigo-900 mb-2 uppercase tracking-tighter">BẰNG KHEN DANH DỰ</h1>
+                            <p className="text-xl text-indigo-600 font-bold mb-12 italic">Hoàn thành thử thách Thuật toán lớp 6</p>
+                            <p className="text-gray-400 uppercase text-xs font-bold mb-2">Trao cho học sinh:</p>
+                            <div className="text-5xl font-serif font-bold text-indigo-800 mb-8 border-b-4 border-indigo-50 inline-block px-16 pb-2">{playerName.toUpperCase()}</div>
+                            <div className="mb-8"><span className="bg-amber-100 text-amber-700 px-10 py-4 rounded-full text-xl font-black uppercase border border-amber-200 shadow-sm">{status.title}</span></div>
+                            <p className="text-xl text-gray-600 italic max-w-2xl mx-auto mb-10">"{status.msg}"</p>
+                            <div className="flex justify-around items-center border-t border-slate-100 pt-8">
+                                <div className="text-left text-xs font-bold text-slate-400 uppercase">Ngày: {new Date().toLocaleDateString('vi-VN')}</div>
+                                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100"><p className="text-[10px] font-bold text-slate-400 uppercase">Tổng điểm</p><p className="text-3xl font-black text-indigo-600">{score}</p></div>
+                            </div>
+                        </div>
+                        <div className="mt-12 flex gap-4 no-print">
+                            <button onClick={() => window.print()} className="bg-slate-800 text-white px-10 py-5 rounded-2xl font-bold flex items-center gap-2 hover:bg-black shadow-lg transition-all"><Icons.Printer /> IN GIẤY KHEN</button>
+                            <button onClick={() => setGameState('welcome')} className="bg-indigo-600 text-white px-10 py-5 rounded-2xl font-bold flex items-center gap-2 hover:bg-indigo-800 shadow-lg transition-all">CHƠI LẠI</button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-slate-50 flex flex-col select-none">
+                    <header className="bg-white border-b border-slate-200 px-8 py-5 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+                        <div className="flex items-center gap-5">
+                            <div className={`w-14 h-14 ${level.color} rounded-2xl flex items-center justify-center text-white shadow-lg`}><Icons.Brain /></div>
+                            <div>
+                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Cấp độ {currentIdx + 1} / {ALL_LEVELS.length}</p>
+                                <h2 className="text-2xl font-black text-slate-800">{level.title}</h2>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <div className="bg-indigo-50 px-6 py-2 rounded-2xl border border-indigo-100 text-center">
+                                <p className="text-[10px] font-bold text-indigo-400 uppercase">Điểm số</p>
+                                <p className="text-2xl font-black text-indigo-600 leading-none">{score}</p>
+                            </div>
+                            <div className="flex flex-col items-end">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase">Chuỗi</span>
+                                <span className="text-lg font-black text-rose-500 leading-none">x{streak}</span>
+                            </div>
+                        </div>
+                    </header>
+                    <div className="w-full h-2 bg-slate-200"><div className={`h-full transition-all duration-1000 ease-linear ${timeLeft < 10 ? 'bg-red-500' : 'bg-indigo-500'}`} style={{width: `${(timeLeft / 60) * 100}%`}}></div></div>
+                    
+                    <main className="max-w-2xl w-full mx-auto p-6 flex-1 py-12">
+                        <div className="mb-10 bg-white p-8 rounded-[2.5rem] border border-slate-200 shadow-sm relative overflow-hidden">
+                            <div className="relative z-10">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <span className={`text-[10px] text-white px-4 py-1 rounded-full font-black uppercase ${level.color}`}>{level.category}</span>
+                                    <div className="ml-auto flex items-center gap-2 text-sm font-bold text-slate-500 bg-slate-50 px-4 py-2 rounded-xl"><Icons.Timer /> {timeLeft}s</div>
+                                </div>
+                                <p className="text-xl font-bold text-slate-700 leading-snug">{level.description}</p>
+                            </div>
+                        </div>
+
+                        <div className="text-center text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-8 flex items-center justify-center gap-2"><Icons.Timer /> Kéo thả các bước để sắp xếp thứ tự đúng</div>
+                        
+                        <div className="space-y-4 mb-32">
+                            {steps.map((s, i) => (
+                                <div 
+                                    key={`${s}-${i}`} 
+                                    draggable 
+                                    onDragStart={e => onDragStart(e, i)} 
+                                    onDragOver={e => onDragOver(e, i)} 
+                                    onDragEnd={() => setDraggedIdx(null)}
+                                    className={`flex items-center gap-5 bg-white p-6 rounded-2xl border-2 transition-all cursor-grab active:cursor-grabbing ${draggedIdx === i ? 'opacity-20 border-dashed border-indigo-400 scale-95 shadow-none' : 'border-white shadow-md hover:border-indigo-100'}`}
+                                >
+                                    <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 font-black text-sm">{i + 1}</div>
+                                    <div className="flex-1 text-slate-700 font-bold text-lg">{s}</div>
+                                    <div className="text-slate-200">☰</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {feedback && (
+                            <div className={`fixed bottom-32 left-1/2 -translate-x-1/2 p-5 rounded-3xl flex items-center gap-4 shadow-2xl z-50 animate-bounce border-2 ${feedback.type === 'success' ? 'bg-emerald-500 border-emerald-400 text-white' : 'bg-rose-500 border-rose-400 text-white'}`}>
+                                {feedback.type === 'success' ? <Icons.Check /> : <Icons.Alert />}
+                                <span className="text-xl font-black tracking-tight">{feedback.text}</span>
+                            </div>
+                        )}
+
+                        <div className="fixed bottom-0 left-0 right-0 p-8 bg-gradient-to-t from-slate-50 to-transparent z-40">
+                            <div className="max-w-2xl mx-auto flex gap-4">
+                                <button onClick={startNext} className="flex-1 bg-white border-2 border-slate-200 text-slate-500 font-black py-5 rounded-3xl shadow-lg hover:bg-slate-50">BỎ QUA</button>
+                                <button onClick={checkResult} className="flex-[2] bg-indigo-600 text-white font-black py-5 rounded-3xl shadow-xl shadow-indigo-200 text-xl flex items-center justify-center gap-3 hover:bg-indigo-700 transition-all transform hover:-translate-y-1">KIỂM TRA</button>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
